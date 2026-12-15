@@ -2,6 +2,8 @@
 
 Retrieve up to **N unique organic posts** from the signed-in account's main LinkedIn feed. Credentials and Limit are configurable in n8n. Posts arrive as separate items, ready for downstream nodes. **LinkedIn Comment** publishes a plain-text comment using a post URN and text, with the same session credential.
 
+**LinkedIn Person Posts** retrieves up to 10 recent posts for a permanent profile ID. **LinkedIn Post Comments** reads your comments or checks whether you have commented under a post. These nodes use the existing **LinkedIn Session API** credential and support ordinary workflows and generated AI Tool variants.
+
 This private package targets **self-hosted n8n 2.43.5 and Node.js 24+**. It uses the plain HTTP session protocol demonstrated in `investigation/`, including LinkedIn's recent-first feed refresh and server-supplied continuation payloads.
 
 ## Build and install on your server
@@ -145,6 +147,69 @@ N8N_RUNTIME_DIR=/path/to/n8n-runtime npm run test:live -- --env-file investigati
 The installation check installs the built node directly from the source directory into a temporary directory and exercises n8n's package and custom-directory loaders. Native engine checks cover manual, triggered, and integrated execution, per-item expressions, fixed and dynamic tool parameters, concurrent calls, empty results, authentication failures, tool-description defaults and migration, AI SDK conversion, and MCP schema serialization. Both checks isolate n8n settings in temporary folders and clean them up. The opt-in live check uses the n8n package loader and HTTP helper to retrieve the requested count with your supplied session. It reports counts only and does not persist credentials or post contents. You can alternatively provide `LI_AT`, `JSESSIONID`, and `LINKEDIN_USER_AGENT` as environment variables.
 
 The installed package includes compiled node code, credential code, the icon, this README, and the example workflow. Investigation files, tests, development scripts, and credentials are excluded. This is an internal, unlicensed package; the lint configuration retains n8n checks with narrowly documented exceptions for private-package metadata, the cookie dependency, and domain-error boundaries.
+
+## Retrieve a person's recent posts
+
+Add **LinkedIn Person Posts → Get Recent Posts**, select your session credential, and set:
+
+- **Profile URN**: a permanent `urn:li:fsd_profile:…` entity ID. Names, aliases, member URNs, and profile URLs are rejected. For an incoming list of people, use `={{ $json.profileUrn }}`.
+- **Limit**: an integer from **1 to 10**, default 10. This caps returned canonical posts after deduplication.
+
+The node resolves the supplied ID against LinkedIn's profile entity endpoint and checks that the returned entity has that exact ID. LinkedIn's activity request requires a current vanity locator; the node obtains it from that fresh ID-verified response, uses it only for routing, and never uses an alias or name as an identity or stored key. Each returned post independently identifies the requested profile in its author/header metadata. No alias cache is used.
+
+Each post is a separate item paired with its input person. It contains `targetProfileUrn`, `targetMemberUrn`, canonical `urn`, `url`, `text`, `author.profileUrn`, `isRepost`, publication label, media, and available engagement counts. Missing metadata is null. A repost can have a different surrounding `feedActivityUrn`; use **`urn`** for checking, creating comments, and stored-ID filtering. Reposts are included, and duplicate canonical threads are removed.
+
+Limit applies to the recent activity cards LinkedIn supplies, including reposts. The node can return fewer than Limit after deduplication or when fewer cards are available. It does not collect older pages to replace discarded duplicate cards, and does not infer exact publication timestamps from IDs. Unsupported or identity-inconsistent activity layouts fail explicitly. The known empty-state layout returns no posts; an unfamiliar layout is not interpreted as an empty profile.
+
+Import [the person-posts node example](examples/get-person-posts.json), supply your real permanent profile URN through its incoming item, and select your credential. For an AI Tool, the profile argument can be `{{ $fromAI('profileUrn', 'Permanent LinkedIn fsd_profile URN', 'string') }}` and Limit can use a numeric `$fromAI()` expression. A lower limit still requires downloading LinkedIn's activity component.
+
+## Read and check your comments
+
+Add **LinkedIn Post Comments** and select either operation:
+
+| Operation           | Behavior                                                                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Get My Comments** | Collect your accessible comments in the selected scope and return them in a `comments` array. Other people's comment text is excluded. |
+| **Has My Comment**  | Stop after finding one of your comments. Return an empty `comments` array and identify the match in `matchedCommentId`.                |
+
+Set **Post URN** to `={{ $json.urn }}` for output from a posts node, or `={{ $json.postUrn }}` when already using that field. Both operations accept canonical activity and UGC thread URNs. **Scope** defaults to **Comments and Replies**; choose **Top-Level Comments** if replies should not count as earlier participation. The reader explicitly requests newest-first comments rather than relying on LinkedIn's filtered relevance view.
+
+Ownership uses permanent member IDs only: `/voyager/api/me` supplies the signed-in account's member URN, and the actual comment's `COMMENT_SERVED` metadata supplies its `commenterUrn`. Display names, vanity names, profile links, and mentions never establish ownership. Missing or conflicting identity data cannot produce a negative check.
+
+Both operations return **one summary item per input post**, even when there are no own comments:
+
+```json
+{
+	"postUrn": "urn:li:activity:101",
+	"viewerMemberUrn": "urn:li:member:17",
+	"scope": "all",
+	"hasCommented": false,
+	"status": "notCommented",
+	"checkedCompletely": true,
+	"complete": true,
+	"comments": [],
+	"matchedCommentId": null,
+	"commentsScanned": 2,
+	"pagesRead": 1,
+	"reason": "accessible_scope_exhausted"
+}
+```
+
+`hasCommented` is **true**, **false**, or **null**. True means a permanent author-ID match was found and does not require scanning the rest of the thread. False requires a complete supported scan of the selected accessible scope. Null means **unknown**: for example, hidden comments, unloaded replies, missing IDs or counters, a changed comment count during collection, a repeated cursor, or Maximum Pages reached. The node follows server-supplied comment continuations and reply-fetch controls without inventing offsets. Reply requests share the page limit with comment-list requests. If declared replies still cannot be loaded, an all-scope check remains unknown. Permanent organization/brand author IDs are recognized as different from the signed-in member.
+
+Only publish when **both** conditions are true:
+
+```javascript
+$json.hasCommented === false && $json.checkedCompletely === true;
+```
+
+For `Get My Comments`, `complete` says whether the returned own-comment list is complete for that scope. A partial list can still have `hasCommented: true`. Read failures fail the node by default; **Continue On Fail** returns a paired `status: "unknown"`, `hasCommented: null` error item. Cancellation always stops execution. Read operations never submit comments.
+
+Options include **Maximum Pages** (100, counting comment and reply pages), **Maximum Retries** (2 per read request), and **Request Timeout (Ms)** (25000). Retries apply to bounded transient read failures; the existing comment writer still submits once. Each incoming post has independent session/pagination state.
+
+Import [the check node](examples/check-own-comment.json) or [the own-comments node](examples/get-my-comments.json) and select your credential. Both also have generated Tool variants for AI Agents and MCP Server Trigger, with a string `postUrn` argument when configured using `$fromAI()`.
+
+Your workflow can now use: **person IDs → LinkedIn Person Posts → your stored-ID filter → LinkedIn Post Comments / Has My Comment → your decision/text generation → existing LinkedIn Comment → your storage step**. This package implements the LinkedIn operations; your loop, local storage, and decision nodes remain in your workflow. Key persisted history by `(viewerMemberUrn, canonical post URN)`, and retain previous successful submissions even if the comment is later deleted. Current accessible comments cannot prove that you have never commented historically. Concurrent submissions and uncertain write outcomes still need the persistent claim/reconciliation handling described in the comment-creation guidance.
 
 ## Create a comment
 

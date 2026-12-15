@@ -1,0 +1,21 @@
+{
+	"name": "Get recent LinkedIn person posts",
+	"nodes": [
+		{
+			"parameters": {
+				"operation": "getPosts",
+				"profileUrn": "={{ $json.profileUrn }}",
+				"limit": 10,
+				"options": {}
+			},
+			"id": "linkedin-person-posts",
+			"name": "LinkedIn Person Posts",
+			"type": "n8n-nodes-linkedin-feed.linkedInPersonPosts",
+			"typeVersion": 1,
+			"position": [400, 300]
+		}
+	],
+	"connections": {},
+	"settings": { "executionOrder": "v1" },
+	"active": false
+}

@@ -1,7 +1,7 @@
 {
 	"name": "n8n-nodes-linkedin-feed",
 	"version": "0.1.0",
-	"description": "Retrieve LinkedIn feed posts and publish comments using session credentials",
+	"description": "Retrieve LinkedIn feed and person posts, check your comments, and publish comments using session credentials",
 	"license": "UNLICENSED",
 	"keywords": [
 		"n8n-community-node-package",
@@ -35,7 +35,9 @@
 		],
 		"nodes": [
 			"dist/nodes/LinkedInFeed/LinkedInFeed.node.js",
-			"dist/nodes/LinkedInComment/LinkedInComment.node.js"
+			"dist/nodes/LinkedInComment/LinkedInComment.node.js",
+			"dist/nodes/LinkedInPersonPosts/LinkedInPersonPosts.node.js",
+			"dist/nodes/LinkedInPostComments/LinkedInPostComments.node.js"
 		]
 	},
 	"dependencies": {

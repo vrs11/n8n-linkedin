@@ -21,12 +21,21 @@ export default [
 		files: [
 			'nodes/LinkedInFeed/LinkedInFeed.node.ts',
 			'nodes/LinkedInComment/LinkedInComment.node.ts',
+			'nodes/LinkedInPersonPosts/LinkedInPersonPosts.node.ts',
+			'nodes/LinkedInPostComments/LinkedInPostComments.node.ts',
 		],
 		rules: {
 			// Defaults come from one shared typed object rather than repeated literals.
 			'n8n-nodes-base/node-param-default-missing': 'off',
 			// All errors cross the adapter's sanitizing catch boundary before n8n receives them.
 			'n8n-nodes-base/node-execute-block-wrong-error-thrown': 'off',
+		},
+	},
+	{
+		files: ['nodes/LinkedInPersonPosts/LinkedInPersonPosts.node.ts'],
+		rules: {
+			// This feature has an explicit maximum of ten posts, below n8n's generic default of fifty.
+			'n8n-nodes-base/node-param-default-wrong-for-limit': 'off',
 		},
 	},
 	{

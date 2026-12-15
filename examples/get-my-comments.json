@@ -1,0 +1,21 @@
+{
+	"name": "Get my LinkedIn comments",
+	"nodes": [
+		{
+			"parameters": {
+				"operation": "getMyComments",
+				"postUrn": "={{ $json.urn }}",
+				"scope": "all",
+				"options": {}
+			},
+			"id": "linkedin-get-own-comments",
+			"name": "Get My LinkedIn Comments",
+			"type": "n8n-nodes-linkedin-feed.linkedInPostComments",
+			"typeVersion": 1,
+			"position": [400, 300]
+		}
+	],
+	"connections": {},
+	"settings": { "executionOrder": "v1" },
+	"active": false
+}

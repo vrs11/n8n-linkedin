@@ -21,7 +21,7 @@ const SKIP = new Set([
 ]);
 
 /** Traverses data, not module definitions. Object identity prevents graph cycles. */
-function* objects(flight: Flight, source: unknown, metadata = false): Generator<Data> {
+export function* objects(flight: Flight, source: unknown, metadata = false): Generator<Data> {
 	const stack: unknown[] = [source];
 	const seen = new Set<object>();
 	let steps = 0;
@@ -44,12 +44,12 @@ function* objects(flight: Flight, source: unknown, metadata = false): Generator<
 	}
 }
 
-function semanticName(flight: Flight, props: Data): string | null {
+export function semanticName(flight: Flight, props: Data): string | null {
 	const tracking = flight.resolve(props.viewTrackingSpecs);
 	return isObject(tracking) && typeof tracking.viewName === 'string' ? tracking.viewName : null;
 }
 
-function regions(flight: Flight, source: unknown, name: string): Data[] {
+export function regions(flight: Flight, source: unknown, name: string): Data[] {
 	return [...objects(flight, source)].filter((props) => semanticName(flight, props) === name);
 }
 
@@ -97,7 +97,7 @@ function clean(value: string): string {
 		.trim();
 }
 
-function initialText(flight: Flight, source: Data[]): string {
+export function initialText(flight: Flight, source: Data[]): string {
 	// Initial render content precedes alternative collapsed/translated state branches.
 	for (const node of source) {
 		const value = clean(text(flight, node));
@@ -127,7 +127,7 @@ function links(flight: Flight, source: unknown): string[] {
 	return [...new Set(result)];
 }
 
-function stateValues(flight: Flight, root: unknown): Map<string, unknown> {
+export function stateValues(flight: Flight, root: unknown): Map<string, unknown> {
 	const values = new Map<string, unknown>();
 	// modelStates is the page's initial binding table. Never apply returned actions.
 	for (const node of objects(flight, root)) {
@@ -151,7 +151,7 @@ function count(value: unknown): number | null {
 }
 
 /** Only interpret the initial scalar/binding arithmetic used for displayed counters. */
-function initialValue(
+export function initialValue(
 	value: unknown,
 	states: Map<string, unknown>,
 	seen = new Set<string>(),
@@ -236,7 +236,7 @@ function postIdentity(flight: Flight, props: Data): { urn: string; sponsored: bo
 }
 
 /** A feed/repost activity can display a different activity or UGC comment thread. */
-function commentIdentity(flight: Flight, card: unknown, feedUrn: string): string | null {
+export function commentIdentity(flight: Flight, card: unknown, feedUrn: string): string | null {
 	const targets = new Set<string>();
 	for (const node of objects(flight, card, true)) {
 		const collection = node.updateKey && node.threadUrn ? node : flight.resolve(node.collection);
@@ -292,7 +292,7 @@ function commentIdentity(flight: Flight, card: unknown, feedUrn: string): string
 	return targets.size ? [...targets][0] : null;
 }
 
-function media(flight: Flight, card: unknown): FeedPost['media'] {
+export function media(flight: Flight, card: unknown): FeedPost['media'] {
 	const result: FeedPost['media'] = [];
 	const add = (item: FeedPost['media'][number]) => {
 		if (!result.some((existing) => existing.type === item.type && existing.url === item.url))

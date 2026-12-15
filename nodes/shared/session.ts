@@ -45,10 +45,11 @@ export class LinkedInSession {
 	}
 	async request(
 		url: string,
-		method: 'POST',
+		method: 'POST' | 'GET',
 		timeout: number,
 		signal?: AbortSignal,
 		body?: unknown,
+		headers: Record<string, string> = {},
 	): Promise<unknown> {
 		if (new URL(url).origin !== ORIGIN)
 			throw new LinkedInFeedError('Invalid LinkedIn request origin.');
@@ -67,6 +68,7 @@ export class LinkedInSession {
 			headers: {
 				'Content-Type': 'application/json',
 				'x-li-rsc-stream': 'true',
+				...headers,
 				'csrf-token': csrf,
 				Referer: 'https://www.linkedin.com/feed/',
 				'User-Agent': this.userAgent,

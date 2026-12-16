@@ -21,6 +21,7 @@ export default [
 		files: [
 			'nodes/LinkedInFeed/LinkedInFeed.node.ts',
 			'nodes/LinkedInComment/LinkedInComment.node.ts',
+			'nodes/LinkedInLike/LinkedInLike.node.ts',
 			'nodes/LinkedInPersonPosts/LinkedInPersonPosts.node.ts',
 			'nodes/LinkedInMyComments/LinkedInMyComments.node.ts',
 		],
@@ -42,6 +43,7 @@ export default [
 		files: [
 			'nodes/LinkedInFeed/lib/**/*.ts',
 			'nodes/LinkedInComment/lib/**/*.ts',
+			'nodes/LinkedInLike/lib/**/*.ts',
 			'nodes/shared/**/*.ts',
 		],
 		rules: {

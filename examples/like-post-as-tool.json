@@ -1,0 +1,22 @@
+{
+	"name": "LinkedIn Like Tool",
+	"nodes": [
+		{
+			"parameters": {
+				"operation": "likePost",
+				"postUrn": "={{ $fromAI('postUrn', 'Permanent activity or ugcPost URN of the LinkedIn post to like', 'string') }}",
+				"options": {}
+			},
+			"id": "linkedin-like-tool",
+			"name": "LinkedIn Like Tool",
+			"type": "n8n-nodes-linkedin-feed.linkedInLikeTool",
+			"typeVersion": 1,
+			"position": [260, 200]
+		}
+	],
+	"connections": {},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"active": false
+}

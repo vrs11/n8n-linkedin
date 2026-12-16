@@ -1,6 +1,6 @@
 # n8n LinkedIn Feed and Comments
 
-Retrieve up to **N unique organic posts** from the signed-in account's main LinkedIn feed. Credentials and Limit are configurable in n8n. Posts arrive as separate items, ready for downstream nodes. **LinkedIn Comment** publishes a plain-text comment using a post URN and text, with the same session credential.
+Retrieve up to **N unique organic posts** from the signed-in account's main LinkedIn feed. Credentials and Limit are configurable in n8n. Posts arrive as separate items, ready for downstream nodes. **LinkedIn Comment** publishes a plain-text comment using a post URN and text. **LinkedIn Like** adds a Like reaction by post URN. Both use the same session credential.
 
 **LinkedIn My Comments** loads recent comments authored by the signed-in member, with a configurable Limit. **LinkedIn Person Posts** retrieves up to 10 recent posts for a permanent profile ID. It uses the existing **LinkedIn Session API** credential and supports ordinary workflows and a generated AI Tool variant.
 
@@ -24,7 +24,7 @@ npm install --prefix ~/.n8n/nodes --omit=dev --ignore-scripts --install-links /a
 
 Restart n8n. Your instance must allow community packages. If you configured a custom n8n user directory, use its `nodes` directory instead. Queue-mode workers need the same package installed.
 
-For a deployment using custom extensions instead of package installation, set `N8N_CUSTOM_EXTENSIONS=/absolute/path/on/server/n8n-linkedin/dist` in the n8n service environment after building. Keep the project's installed runtime dependencies available alongside that `dist` directory. Restart n8n and its workers after updating. This loading mode registers `CUSTOM.linkedInFeed`, `CUSTOM.linkedInPersonPosts`, `CUSTOM.linkedInMyComments`, `CUSTOM.linkedInComment`, and their generated `Tool` variants; package installation uses the `n8n-nodes-linkedin-feed` prefix. Existing workflows must reference the type prefix used by their deployment.
+For a deployment using custom extensions instead of package installation, set `N8N_CUSTOM_EXTENSIONS=/absolute/path/on/server/n8n-linkedin/dist` in the n8n service environment after building. Keep the project's installed runtime dependencies available alongside that `dist` directory. Restart n8n and its workers after updating. This loading mode registers `CUSTOM.linkedInFeed`, `CUSTOM.linkedInPersonPosts`, `CUSTOM.linkedInMyComments`, `CUSTOM.linkedInComment`, `CUSTOM.linkedInLike`, and their generated `Tool` variants; package installation uses the `n8n-nodes-linkedin-feed` prefix. Existing workflows must reference the type prefix used by their deployment.
 
 `--install-links` installs a copy of the built package instead of a symlink to the source directory. `--ignore-scripts` skips installation hooks because you already built the node.
 
@@ -215,3 +215,24 @@ One identity request is followed by as many activity-page requests as needed. Li
 Options are **Maximum Pages** (default `100`), **Maximum Retries** (default `2`), and **Request Timeout (Ms)** (default `25000`). Reaching Maximum Pages before Limit or feed end fails explicitly. Authentication, unsupported layouts, mismatched identities, and cancellation use the same sanitized error behavior as Person Posts. Every input starts its own collection, and output items link to that input.
 
 Import [the workflow example](examples/load-my-comments.json) and select your credential. **LinkedIn My Comments Tool** is also available for AI Agent and MCP Tools connections. The [tool example](examples/load-my-comments-as-tool.json) exposes a numeric limit using `{{ $fromAI('limit', 'Number of recent own comments to retrieve; a positive whole number', 'number') }}`. For custom-extension installations use the `CUSTOM` type prefix. Rebuild, reinstall the package if installed as a copy, and restart n8n and its workers after updating.
+
+## Like a post
+
+Add **LinkedIn Like → Like Post**, select your existing **LinkedIn Session API** credential, and set **Post URN** to `={{ $json.urn }}` from LinkedIn Feed or Person Posts. To use My Comments output, select its `postUrn` field instead. The node accepts permanent `urn:li:activity:…` and `urn:li:ugcPost:…` IDs, preserving the original type and numeric precision. Names, aliases, bare numeric IDs, URLs, share URNs, and comment URNs are rejected. Use the canonical post URN supplied by the read nodes, rather than a surrounding repost activity ID.
+
+Each input item sends one direct Like POST to LinkedIn's reaction endpoint, with no preceding post lookup. The node returns a paired item only after the server commits the reaction state for that exact typed post URN:
+
+```json
+{
+	"postUrn": "urn:li:ugcPost:101",
+	"postUrl": "https://www.linkedin.com/feed/update/urn:li:ugcPost:101/",
+	"reactionType": "LIKE",
+	"liked": true
+}
+```
+
+The only advanced option is **Request Timeout (Ms)**, default `25000`. The operation always requests the standard Like reaction. The node does not automatically retry writes. A timeout, cancellation after submission, server failure, or missing confirmation fails with a sanitized error because the Like may already have been applied. n8n's Retry On Fail and manual reruns submit another request; check the post before retrying an uncertain result. On Error / Continue On Fail returns a paired error for that item, while cancellation stops the batch.
+
+Import [the workflow example](examples/like-post.json) and select your credential. For an AI Agent or MCP Tools connection, use **LinkedIn Like Tool** and [the tool example](examples/like-post-as-tool.json). Its string argument is `{{ $fromAI('postUrn', 'Permanent activity or ugcPost URN of the LinkedIn post to like', 'string') }}`. Custom-extension installations use the `CUSTOM` type prefix. Reinstall the updated package copy if applicable and restart n8n and its workers.
+
+The request and positive commit confirmation were checked against the supplied Like capture, which targets a UGC post. Fabricated tests cover both activity and UGC IDs, exact target matching, explicit rollback/rejection, HTTP and transport failures without retries, cancellation, and n8n item pairing. This validation does not submit new live reactions or exercise the n8n UI.

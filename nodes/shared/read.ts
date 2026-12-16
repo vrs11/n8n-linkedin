@@ -8,7 +8,6 @@ import type { HttpRequest } from './session';
 
 export interface ReadOptions {
 	timeout: number;
-	maxPages: number;
 	maxRetries: number;
 }
 
@@ -27,7 +26,6 @@ export function readOptions(value: unknown): ReadOptions {
 			value.timeout === undefined ? 25000 : value.timeout,
 			'Request Timeout',
 		),
-		maxPages: positiveInteger(value.maxPages === undefined ? 100 : value.maxPages, 'Maximum Pages'),
 		maxRetries,
 	};
 }
@@ -52,16 +50,13 @@ export class LinkedInReadClient {
 		if (
 			url.origin !== 'https://www.linkedin.com' ||
 			!(
-				(method === 'GET' && url.pathname.startsWith('/voyager/api/')) ||
+				(method === 'GET' &&
+					(url.pathname === '/voyager/api/me' ||
+						url.pathname.startsWith('/voyager/api/identity/dash/profiles/'))) ||
+				(method === 'POST' && url.pathname === '/flagship-web/rsc-action/actions/component') ||
 				(method === 'POST' &&
-					(url.pathname === '/flagship-web/rsc-action/actions/component' ||
-						url.pathname === '/flagship-web/rsc-action/actions/pagination' ||
-						(url.pathname === '/flagship-web/rsc-action/actions/server-request' &&
-							url.searchParams.get('sduiid') ===
-								'com.linkedin.sdui.feed.update.comments.fetchReplies') ||
-						/^\/flagship-web\/feed\/update\/urn:li:(activity|ugcPost):[1-9]\d*\/$/.test(
-							url.pathname,
-						)))
+					url.pathname === '/flagship-web/rsc-action/actions/pagination' &&
+					url.searchParams.get('sduiid') === 'com.linkedin.sdui.pagers.profile.ActivityDetail')
 			)
 		)
 			throw new LinkedInFeedError('Unsupported LinkedIn read endpoint.');
@@ -99,9 +94,7 @@ export class LinkedInReadClient {
 					await this.pause(delay);
 					continue;
 				}
-				throw new LinkedInFeedError(
-					'LinkedIn read failed or timed out. No absence check was completed.',
-				);
+				throw new LinkedInFeedError('LinkedIn read failed or timed out.');
 			}
 			this.active();
 			if (

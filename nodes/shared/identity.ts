@@ -6,13 +6,6 @@ export function memberUrn(value: unknown): string | null {
 	return typeof value === 'string' && /^urn:li:member:[1-9]\d{0,19}$/.test(value) ? value : null;
 }
 
-export function actorUrn(value: unknown): string | null {
-	return typeof value === 'string' &&
-		/^urn:li:(member|organization|organizationBrand):[1-9]\d{0,19}$/.test(value)
-		? value
-		: null;
-}
-
 export function profileUrn(value: unknown): string {
 	if (typeof value !== 'string' || !/^urn:li:fsd_profile:[A-Za-z0-9_-]{6,128}$/.test(value.trim()))
 		throw new LinkedInFeedError(
@@ -21,33 +14,31 @@ export function profileUrn(value: unknown): string {
 	return value.trim();
 }
 
-export function postUrn(value: unknown): string {
-	if (typeof value !== 'string' || !/^urn:li:(activity|ugcPost):[1-9]\d{0,19}$/.test(value.trim()))
-		throw new LinkedInFeedError('Post URN must be a canonical activity or ugcPost URN.');
-	return value.trim();
-}
-
-export function viewerIdentity(response: unknown): {
-	memberUrn: string;
-	profileUrn: string | null;
-} {
-	if (!isObject(response) || !isObject(response.data) || !Array.isArray(response.included))
-		throw new LinkedInFeedError('LinkedIn did not supply the signed-in member identity.');
-	const reference = response.data['*miniProfile'];
-	const matches = response.included.filter(
-		(item) => isObject(item) && item.entityUrn === reference,
-	);
-	const mini = matches.length === 1 ? matches[0] : null;
-	const id = isObject(mini) ? memberUrn(mini.objectUrn) : null;
-	if (!id || !isObject(mini))
-		throw new LinkedInFeedError('LinkedIn did not identify the signed-in member by permanent ID.');
+/** Dereference the authenticated viewer's mini profile, never a name or cached alias. */
+export async function viewerIdentity(client: LinkedInReadClient) {
+	const result = await client.json('/voyager/api/me');
+	if (
+		!isObject(result) ||
+		!isObject(result.data) ||
+		!Array.isArray(result.included) ||
+		typeof result.data['*miniProfile'] !== 'string'
+	)
+		throw new LinkedInFeedError('LinkedIn did not identify the signed-in member.');
+	const reference = result.data['*miniProfile'];
+	const matches = result.included.filter((v) => isObject(v) && v.entityUrn === reference);
+	const mini = matches[0];
+	if (
+		matches.length !== 1 ||
+		!isObject(mini) ||
+		!memberUrn(mini.objectUrn) ||
+		typeof mini.publicIdentifier !== 'string' ||
+		!/^[A-Za-z0-9_-]{1,200}$/.test(mini.publicIdentifier)
+	)
+		throw new LinkedInFeedError('LinkedIn did not identify the signed-in member.');
 	return {
-		memberUrn: id,
-		profileUrn:
-			typeof mini.dashEntityUrn === 'string' &&
-			/^urn:li:fsd_profile:[A-Za-z0-9_-]+$/.test(mini.dashEntityUrn)
-				? mini.dashEntityUrn
-				: null,
+		memberUrn: memberUrn(mini.objectUrn)!,
+		profileUrn: profileUrn(mini.dashEntityUrn),
+		locator: mini.publicIdentifier,
 	};
 }
 

@@ -22,7 +22,7 @@ export default [
 			'nodes/LinkedInFeed/LinkedInFeed.node.ts',
 			'nodes/LinkedInComment/LinkedInComment.node.ts',
 			'nodes/LinkedInPersonPosts/LinkedInPersonPosts.node.ts',
-			'nodes/LinkedInPostComments/LinkedInPostComments.node.ts',
+			'nodes/LinkedInMyComments/LinkedInMyComments.node.ts',
 		],
 		rules: {
 			// Defaults come from one shared typed object rather than repeated literals.

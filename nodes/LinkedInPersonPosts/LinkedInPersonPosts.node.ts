@@ -31,7 +31,7 @@ export class LinkedInPersonPosts implements INodeType {
 		credentials: [{ name: 'linkedInSessionApi', required: true, testedBy: 'linkedInSessionTest' }],
 		properties: [
 			...toolDescriptionProperties(
-				'Retrieve 1 to 10 recent LinkedIn profile posts using a permanent urn:li:fsd_profile ID. Names, aliases and profile URLs are not accepted as identity. Returns canonical post URNs ready for comment checks and creation. Includes reposts with their canonical comment thread.',
+				'Retrieve 1 to 10 recent LinkedIn profile posts using a permanent urn:li:fsd_profile ID. Names, aliases and profile URLs are not accepted as identity. Returns canonical post URNs ready for stored-ID filtering and comment creation. Includes reposts with their canonical comment thread.',
 			),
 			{
 				displayName: 'Operation',

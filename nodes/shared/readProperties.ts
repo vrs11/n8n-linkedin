@@ -17,7 +17,7 @@ export function readProperties(pagination = false): INodeProperties {
 							default: 100,
 							typeOptions: { minValue: 1, numberPrecision: 0 },
 							description:
-								'Maximum comment pages to read. Reaching this limit returns unknown, never false.',
+								'Fail if this page limit is reached before the requested comments or feed end',
 						},
 					]
 				: []),

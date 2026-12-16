@@ -1,0 +1,22 @@
+{
+	"name": "Load my LinkedIn comments as a tool",
+	"nodes": [
+		{
+			"parameters": {
+				"operation": "loadMyComments",
+				"limit": "={{ $fromAI('limit', 'Number of recent own comments to retrieve; a positive whole number', 'number') }}",
+				"options": {}
+			},
+			"id": "linkedin-my-comments-tool",
+			"name": "LinkedIn My Comments Tool",
+			"type": "n8n-nodes-linkedin-feed.linkedInMyCommentsTool",
+			"typeVersion": 1,
+			"position": [400, 300]
+		}
+	],
+	"connections": {},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"active": false
+}

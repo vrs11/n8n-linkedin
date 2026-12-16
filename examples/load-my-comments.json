@@ -1,0 +1,22 @@
+{
+	"name": "Load my LinkedIn comments",
+	"nodes": [
+		{
+			"parameters": {
+				"operation": "loadMyComments",
+				"limit": 50,
+				"options": {}
+			},
+			"id": "linkedin-my-comments",
+			"name": "LinkedIn My Comments",
+			"type": "n8n-nodes-linkedin-feed.linkedInMyComments",
+			"typeVersion": 1,
+			"position": [400, 300]
+		}
+	],
+	"connections": {},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"active": false
+}
